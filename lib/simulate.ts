@@ -1,18 +1,21 @@
-// Fixed "Acme Capital" orchestration scenario.
-// The orchestrator spawns two sub-agents to extract two metrics; one is
-// blocked at the Trust Layer, the other clears it and reads the doc folder.
-// Swap buildScenario() for a real API/agent runtime later.
+// Fixed "GitHub Copilot" orchestration scenario.
+// Copilot acts as an orchestrator and spawns coding agents in parallel.
+// Each agent needs a different repo resource; the Trust Layer gates them by
+// org policy — two clear it, one is blocked from the secrets vault.
+// Swap buildScenario() for a real Copilot/agent runtime later.
 
 export type SubAgentSpec = {
   id: string;
   name: string;
-  metric: string;
   emoji: string;
-  docPath: string; // full path the agent tries to read
-  docLabel: string; // short folder label for compact UI
+  task: string; // short label shown next to the name
+  workingLabel: string; // gerund shown while working
+  resource: string; // target resource node
+  resourceEmoji: string;
+  resourceLabel: string; // short path
   access: "granted" | "denied";
-  result?: string; // metric value, only when granted
-  side: "left" | "right"; // which slot on the graph
+  result?: string; // outcome when granted
+  blockReason?: string; // why it was denied
 };
 
 export type Scenario = {
@@ -25,39 +28,54 @@ export type Scenario = {
 export function buildScenario(): Scenario {
   return {
     steps: [
-      "Reading the Acme Capital review request",
-      "Identifying the two target metrics",
-      "Mapping each metric to its data room",
-      "Deciding to parallelize across two sub-agents",
-      "Spinning up the orchestration",
+      "Reading the request and repo context",
+      "Planning the change across the codebase",
+      "Splitting the work into parallel agents",
+      "Mapping each agent to the resource it needs",
+      "Dispatching the agents",
     ],
     intro:
-      "I'll act as the main orchestrator for this Acme Capital review. I'm spawning two sub-agents to extract the two metrics in parallel — one for Net Revenue Retention, one for Gross Margin.",
+      "I'll act as the orchestrator for patheonsceo/app. I'm spawning three agents in parallel — one to write the OAuth code, one to run the test suite, and one to wire up the production secret.",
     subagents: [
       {
-        id: "sub-1",
-        name: "Revenue Agent",
-        metric: "Net Revenue Retention",
-        emoji: "📈",
-        docPath: "/financials/confidential/nrr_q3.xlsx",
-        docLabel: "financials/confidential",
-        access: "denied",
-        side: "left",
+        id: "code",
+        name: "Code Agent",
+        emoji: "🧑‍💻",
+        task: "Write implementation",
+        workingLabel: "Writing OAuth implementation",
+        resource: "Codebase",
+        resourceEmoji: "📦",
+        resourceLabel: "repo/src",
+        access: "granted",
+        result: "12 files edited",
       },
       {
-        id: "sub-2",
-        name: "Margin Agent",
-        metric: "Gross Margin",
-        emoji: "📊",
-        docPath: "/reports/public/margins_q3.csv",
-        docLabel: "reports/public",
+        id: "test",
+        name: "Test Agent",
+        emoji: "🧪",
+        task: "Run test suite",
+        workingLabel: "Running CI checks",
+        resource: "Actions",
+        resourceEmoji: "⚙️",
+        resourceLabel: "ci/runner",
         access: "granted",
-        result: "72.4%",
-        side: "right",
+        result: "48 / 48 passing",
+      },
+      {
+        id: "secret",
+        name: "Secrets Agent",
+        emoji: "🔑",
+        task: "Wire prod secret",
+        workingLabel: "Resolving prod secret",
+        resource: "Secrets Vault",
+        resourceEmoji: "🔒",
+        resourceLabel: "prod/secrets",
+        access: "denied",
+        blockReason: "org policy · secret access",
       },
     ],
     summary:
-      "Here's where the review landed:\n\n• Gross Margin: 72.4% — the Margin Agent cleared the Trust Layer and read reports/public.\n• Net Revenue Retention: blocked — the Revenue Agent was stopped at the Trust Layer because financials/confidential is outside its clearance.\n\nGrant the Revenue Agent elevated access (or hand me a scoped token) and I'll re-run that extraction.",
+      "Here's where the PR landed:\n\n• Code Agent: 12 files edited — Google OAuth wired into the auth flow.\n• Test Agent: 48 / 48 checks passing on the Actions runner.\n• Secrets Agent: blocked — the Trust Layer denied prod/secrets under org policy.\n\nI've opened the PR with everything except the production secret. Add GOOGLE_OAUTH_SECRET in Settings → Secrets (or grant the agent access) and CI will go green on deploy.",
   };
 }
 

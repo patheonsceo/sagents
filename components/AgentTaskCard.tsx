@@ -43,7 +43,6 @@ function StatusIcon({ phase }: { phase: AgentNode["phase"] }) {
     return <span className="h-3.5 w-3.5 animate-spin rounded-full border border-sky-400/40 border-t-sky-400" />;
   if (phase === "checking")
     return <span className="h-3.5 w-3.5 animate-spin rounded-full border border-amber-400/40 border-t-amber-400" />;
-  // spawning / working
   return <span className="h-3.5 w-3.5 animate-spin rounded-full border border-white/20 border-t-white/70" />;
 }
 
@@ -58,31 +57,32 @@ function Subline({ agent }: { agent: AgentNode }) {
     case "working":
       return (
         <span className="flex items-center gap-1.5 text-white/45">
-          Extracting {agent.metric} <LoadingDots />
+          {agent.workingLabel} <LoadingDots />
         </span>
       );
     case "checking":
       return (
         <span className="flex items-center gap-1.5 text-amber-300/70">
-          Requesting access · {agent.docLabel} <LoadingDots />
+          Requesting access · <span className="font-mono">{agent.resourceLabel}</span> <LoadingDots />
         </span>
       );
     case "denied":
       return (
         <span className="text-red-400/90">
-          Access denied by Trust Layer · {agent.docLabel}
+          Blocked by Trust Layer · <span className="font-mono">{agent.blockReason ?? agent.resourceLabel}</span>
         </span>
       );
     case "accessing":
       return (
         <span className="flex items-center gap-1.5 text-sky-300/80">
-          Opening {agent.docLabel} <LoadingDots />
+          Accessing {agent.resource} <LoadingDots />
         </span>
       );
     case "done":
       return (
-        <span className="text-emerald-300/90">
-          {agent.metric}: <span className="font-semibold text-emerald-300">{agent.result}</span>
+        <span className="font-mono text-emerald-300/90">
+          <span className="font-semibold text-emerald-300">{agent.result}</span>
+          <span className="text-emerald-300/50"> · {agent.resourceLabel}</span>
         </span>
       );
   }
@@ -103,7 +103,7 @@ export default function AgentTaskCard({ agent }: { agent: AgentNode }) {
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold text-white/80">{agent.name}</span>
-            <span className="truncate text-[11px] text-white/30">{agent.metric}</span>
+            <span className="truncate text-[11px] text-white/30">{agent.task}</span>
           </div>
           <div className="mt-0.5 truncate text-[11px]">
             <Subline agent={agent} />

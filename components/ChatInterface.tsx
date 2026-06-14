@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { AgentNode, AgentPhase } from "@/lib/agents";
+import type { AgentNode } from "@/lib/agents";
 import { buildScenario, jitter, sleep } from "@/lib/simulate";
 import { useAgents } from "./AgentContext";
 import AgentTaskCard from "./AgentTaskCard";
@@ -26,11 +26,11 @@ const SEED: Message[] = [
     id: 0,
     role: "assistant",
     content:
-      "I'm the orchestrator for the Acme Capital data room. Ask me to review the two metrics and I'll spawn sub-agents to extract them — watch the Trust Layer gate their access on the right.",
+      "I'm Copilot, orchestrating agents over patheonsceo/app. Ask me to ship a change and I'll spawn agents to do it in parallel — watch the Trust Layer gate each agent's access to repo resources on the right.",
   },
 ];
 
-const SUGGESTION = "Review NRR and Gross Margin for Acme Capital";
+const SUGGESTION = "Implement Google OAuth login and open a PR";
 
 export default function ChatInterface() {
   const [messages, setMessages] = useState<Message[]>(SEED);
@@ -97,11 +97,6 @@ export default function ChatInterface() {
       patch(id, { agents: snap });
       setAgents(snap);
     };
-    const set = (agentId: string, p: AgentPhase) => {
-      const a = live.find((x) => x.id === agentId);
-      if (a) a.phase = p;
-      emit();
-    };
 
     setPhase("spawning sub-agents…");
     for (const spec of sc.subagents) {
@@ -121,20 +116,23 @@ export default function ChatInterface() {
     // ---- 5. Trust Layer access checks (request circles travel on the right) ----
     if (!mounted.current) return;
     setPhase("trust layer check…");
-    set("sub-1", "checking");
-    set("sub-2", "checking");
-    await sleep(jitter(900, 150)); // sub-1's short request reaches the wall
+    for (const a of live) a.phase = "checking";
+    emit();
+    await sleep(jitter(900, 150)); // short requests reach the wall
 
     if (!mounted.current) return;
-    set("sub-1", "denied"); // blocked — no clearance
-    await sleep(jitter(650, 150)); // sub-2's longer request clears the wall
+    for (const a of live) if (a.access === "denied") a.phase = "denied"; // policy block
+    emit();
+    await sleep(jitter(650, 150)); // granted requests clear the wall
 
     if (!mounted.current) return;
-    set("sub-2", "accessing"); // reading the doc folder
+    for (const a of live) if (a.access === "granted") a.phase = "accessing"; // reading the resource
+    emit();
     await sleep(jitter(1600, 400));
 
     if (!mounted.current) return;
-    set("sub-2", "done");
+    for (const a of live) if (a.access === "granted") a.phase = "done";
+    emit();
     await sleep(jitter(500, 200));
 
     // ---- 6. Summary ----
@@ -175,7 +173,7 @@ export default function ChatInterface() {
       {/* Header */}
       <header className="flex items-center gap-2 border-b border-white/10 px-5 py-4">
         <span className={`h-2 w-2 rounded-full ${busy ? "animate-pulse bg-amber-400" : "bg-emerald-400"}`} />
-        <h1 className="text-sm font-medium tracking-tight text-white/90">Acme Capital · Review</h1>
+        <h1 className="text-sm font-medium tracking-tight text-white/90">Copilot · patheonsceo/app</h1>
         <span className="ml-auto text-xs text-white/30">{phase}</span>
       </header>
 
@@ -254,7 +252,7 @@ export default function ChatInterface() {
               }
             }}
             rows={1}
-            placeholder={busy ? "Orchestrating…" : "Ask for the Acme Capital review…"}
+            placeholder={busy ? "Orchestrating…" : "Ask Copilot to ship a change…"}
             className="max-h-32 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm text-white/90 placeholder:text-white/30 focus:outline-none"
           />
           <button
